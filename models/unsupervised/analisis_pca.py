@@ -89,14 +89,14 @@ def ejecutar_pca():
     joblib.dump(pca_2d, pca_path)
     print(f"[OK] Modelo PCA 2D guardado en: {pca_path}")
 
-    # Cargar clusters de K-Means para graficar
-    kmeans_path = os.path.join(GUARDADOS_DIR, "kmeans_k2.joblib")
+    # Cargar clusters de K-Means (modelo unificado de kmeans_model.py) para graficar
+    kmeans_path = os.path.join(GUARDADOS_DIR, "modelo_kmeans.pkl")
     if os.path.exists(kmeans_path):
         kmeans_k2 = joblib.load(kmeans_path)
         cluster_labels = kmeans_k2.labels_
     else:
         from sklearn.cluster import KMeans
-        kmeans_k2 = KMeans(n_clusters=2, random_state=42, n_init=10).fit(X)
+        kmeans_k2 = KMeans(n_clusters=2, random_state=42, n_init=15).fit(X)
         cluster_labels = kmeans_k2.labels_
 
     # Submuestra para renderizado grafico nitido y eficiente (20,000 puntos)
@@ -109,14 +109,14 @@ def ejecutar_pca():
     # Grafica Comparativa 2D: Clases Reales vs Clusters No Supervisados
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16, 6))
 
-    # Panel 1: Clases Reales
+    # Panel 1: Clases Reales (PhiUSIIL: 0=Phishing, 1=Legitimo)
     scatter1 = ax1.scatter(
-        X_pca_vis[y_vis == 0, 0], X_pca_vis[y_vis == 0, 1],
-        c="#2980b9", alpha=0.3, s=8, label="Legitimo (Clase 0)"
+        X_pca_vis[y_vis == 1, 0], X_pca_vis[y_vis == 1, 1],
+        c="#2980b9", alpha=0.3, s=8, label="Legitimo (Clase 1)"
     )
     scatter2 = ax1.scatter(
-        X_pca_vis[y_vis == 1, 0], X_pca_vis[y_vis == 1, 1],
-        c="#e74c3c", alpha=0.3, s=8, label="Phishing (Clase 1)"
+        X_pca_vis[y_vis == 0, 0], X_pca_vis[y_vis == 0, 1],
+        c="#e74c3c", alpha=0.3, s=8, label="Phishing (Clase 0)"
     )
     ax1.set_title("Proyeccion PCA 2D: Etiquetas Reales (Ground Truth)", fontweight="bold")
     ax1.set_xlabel(f"Componente Principal 1 ({pca_2d.explained_variance_ratio_[0]*100:.1f}%)")

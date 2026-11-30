@@ -213,24 +213,41 @@ def run_kmeans_pipeline(use_processed_train=True, k_optimal=2, random_state=42):
     far_csv_path = os.path.join(RESULTS_DIR, "kmeans_urls_mas_alejadas.csv")
     far_df.to_csv(far_csv_path, index=False)
 
+    sil_k_opt = float(elbow_df.loc[elbow_df["k"] == k_optimal, "silhouette"].iloc[0]) if k_optimal in elbow_df["k"].values else None
+
     metrics = {
         "k": int(k_optimal),
         "n_samples": int(len(X)),
         "n_features": int(len(feature_cols)),
         "inertia": float(kmeans.inertia_),
+        "silhouette": sil_k_opt,
         "distancia_media_global": float(np.mean(dist_info["assigned_dist"])),
         "distancia_mediana_global": float(np.median(dist_info["assigned_dist"])),
+        "distancia_p90_global": float(np.percentile(dist_info["assigned_dist"], 90)),
         "distancia_max_global": float(np.max(dist_info["assigned_dist"])),
+        "distribucion_clusters": {
+            f"cluster_{c}": int(np.sum(labels == c)) for c in range(k_optimal)
+        },
     }
 
     if y_true is not None:
         purity, ct = compute_cluster_purity(y_true, labels)
         ari = float(adjusted_rand_score(y_true, labels))
         homog = float(homogeneity_score(y_true, labels))
+        # Identificar clase mayoritaria de cada cluster (PhiUSIIL: 0=Phishing, 1=Legitimo)
+        perfil_clusters = {}
+        cluster_phishing_id = 0
+        for c in range(k_optimal):
+            clase_dom = int(ct.loc[c].idxmax())
+            perfil_clusters[f"cluster_{c}"] = "Legitimo (Clase 1)" if clase_dom == 1 else "Phishing (Clase 0)"
+            if clase_dom == 0:
+                cluster_phishing_id = int(c)
         metrics.update({
             "pureza": purity,
             "ari": ari,
             "homogeneidad": homog,
+            "perfil_clusters": perfil_clusters,
+            "cluster_phishing_id": cluster_phishing_id,
         })
         ct.to_csv(os.path.join(RESULTS_DIR, "kmeans_tabla_contingencia.csv"))
 

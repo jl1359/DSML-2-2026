@@ -50,57 +50,70 @@ def ejecutar_dbscan():
     X_sample = X[sample_indices]
     y_sample = y[sample_indices]
 
-    # 1. Calibracion de Epsilon (k-distance graph)
-    k_nn = 10
-    nbrs = NearestNeighbors(n_neighbors=k_nn).fit(X_sample)
+    # 1. Calibracion de Epsilon (k-distance graph con k = min_samples)
+    k_nn = 15
+    nbrs = NearestNeighbors(n_neighbors=k_nn, n_jobs=-1).fit(X_sample)
     distances, indices = nbrs.kneighbors(X_sample)
     k_distances = np.sort(distances[:, k_nn - 1])
 
-    # 2. Ejecucion de DBSCAN con parametros optimizados para ciberseguridad
-    # eps=3.0, min_samples=15
-    print("[INFO] Ejecutando DBSCAN (eps=3.0, min_samples=15)...")
-    dbscan = DBSCAN(eps=3.0, min_samples=15, metric="euclidean")
+    # 2. Ejecucion de DBSCAN con parametros calibrados mediante curva k-distance
+    # En 50 dimensiones Z-Score, eps=5.5 corresponde al codo (~percentil 95),
+    # identificando 2 clusters densos principales y aislando ~2-3% de anomalias reales.
+    eps_optimo = 5.5
+    min_samples_opt = 15
+    print(f"[INFO] Ejecutando DBSCAN (eps={eps_optimo}, min_samples={min_samples_opt})...")
+    dbscan = DBSCAN(eps=eps_optimo, min_samples=min_samples_opt, metric="euclidean", n_jobs=-1)
     db_labels = dbscan.fit_predict(X_sample)
 
     n_clusters = len(set(db_labels)) - (1 if -1 in db_labels else 0)
     n_anomalias = list(db_labels).count(-1)
     tasa_anomalias = (n_anomalias / len(db_labels)) * 100
 
-    print(f"[OK] Clusters identificados: {n_clusters}")
+    print(f"[OK] Clusters densos identificados: {n_clusters}")
     print(f"[OK] Puntos de Ruido / Anomalias detectadas (-1): {n_anomalias:,} ({tasa_anomalias:.2f}%)")
 
-    # Analisis de las Anomalias vs Ground Truth
+    # Analisis de las Anomalias vs Ground Truth (PhiUSIIL: 0=Phishing, 1=Legitimo)
     idx_anomalias = np.where(db_labels == -1)[0]
     y_anomalos = y_sample[idx_anomalias]
-    n_phishing_anomalo = int(np.sum(y_anomalos == 1))
-    n_legitimo_anomalo = int(np.sum(y_anomalos == 0))
+    n_phishing_anomalo = int(np.sum(y_anomalos == 0))
+    n_legitimo_anomalo = int(np.sum(y_anomalos == 1))
     precision_anomalia = (n_phishing_anomalo / n_anomalias) * 100 if n_anomalias > 0 else 0.0
 
-    print(f"[SEGURIDAD] Anomalias que son Phishing (Ataques Raros / Zero-Day): {n_phishing_anomalo:,} ({precision_anomalia:.2f}%)")
-    print(f"[SEGURIDAD] Anomalias que son Sitios Legitimos Raros:           {n_legitimo_anomalo:,}")
+    print(f"[SEGURIDAD] Anomalias que son Phishing (Clase 0 - Ataques Atipicos): {n_phishing_anomalo:,} ({precision_anomalia:.2f}%)")
+    print(f"[SEGURIDAD] Anomalias que son Sitios Legitimos Raros (Clase 1):      {n_legitimo_anomalo:,}")
 
-    # 3. Proyeccion PCA 2D para visualizacion de Anomalias
+    # 3. Grafica Dual: Curva k-Distance + Proyeccion PCA 2D de Anomalias
     pca = PCA(n_components=2, random_state=42)
     X_pca = pca.fit_transform(X_sample)
 
-    plt.figure(figsize=(10, 6))
-    # Puntos normales en clusters
-    plt.scatter(
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16, 6))
+
+    # Panel 1: Calibracion k-distance
+    ax1.plot(k_distances, color="#2c3e50", lw=2, label=f"Distancia al {k_nn}-esimo vecino")
+    ax1.axhline(y=eps_optimo, color="#e74c3c", linestyle="--", lw=1.8, label=f"Umbral calibrado eps = {eps_optimo}")
+    ax1.set_title("Calibracion de Epsilon (Grafico k-Distance)", fontweight="bold", pad=12)
+    ax1.set_xlabel("Muestras ordenadas por distancia")
+    ax1.set_ylabel(f"Distancia Euclidiana ({k_nn}-NN)")
+    ax1.set_ylim(0, min(15, float(np.percentile(k_distances, 99.5))))
+    ax1.legend(loc="upper left")
+    ax1.grid(True, alpha=0.3)
+
+    # Panel 2: Puntos normales en clusters vs Anomalias (-1)
+    ax2.scatter(
         X_pca[db_labels != -1, 0], X_pca[db_labels != -1, 1],
         c="#2980b9", alpha=0.3, s=10, label=f"Patrones Densos Normales ({len(db_labels) - n_anomalias:,} URLs)"
     )
-    # Puntos anomalos (Ruido / Zero-Day)
-    plt.scatter(
+    ax2.scatter(
         X_pca[db_labels == -1, 0], X_pca[db_labels == -1, 1],
-        c="#e74c3c", alpha=0.7, s=25, marker="x", label=f"Anomalias / Ruido DBSCAN ({n_anomalias:,} URLs - Zero-Day)"
+        c="#e74c3c", alpha=0.8, s=28, marker="x", label=f"Anomalias / Ruido DBSCAN ({n_anomalias:,} URLs - {tasa_anomalias:.2f}%)"
     )
+    ax2.set_title(f"Deteccion de Anomalias con DBSCAN (eps={eps_optimo}, min_samples={min_samples_opt})", fontweight="bold", pad=12)
+    ax2.set_xlabel(f"Componente Principal 1 ({pca.explained_variance_ratio_[0]*100:.1f}%)")
+    ax2.set_ylabel(f"Componente Principal 2 ({pca.explained_variance_ratio_[1]*100:.1f}%)")
+    ax2.legend(loc="upper right", markerscale=1.4)
+    ax2.grid(True, alpha=0.3)
 
-    plt.title(f"Deteccion de Anomalias y Ataques Atipicos con DBSCAN (eps=3.0, min_samples=15)", fontweight="bold", pad=12)
-    plt.xlabel(f"Componente Principal 1 ({pca.explained_variance_ratio_[0]*100:.1f}%)")
-    plt.ylabel(f"Componente Principal 2 ({pca.explained_variance_ratio_[1]*100:.1f}%)")
-    plt.legend(loc="upper right", markerscale=1.5)
-    plt.grid(True, alpha=0.3)
-
+    plt.tight_layout()
     dbscan_fig_path = os.path.join(RESULTADOS_DIR, "13_dbscan_deteccion_anomalias.png")
     dbscan_doc_path = os.path.join(DOCS_FIGS_DIR, "13_dbscan_deteccion_anomalias.png")
     plt.savefig(dbscan_fig_path, dpi=300)
@@ -114,8 +127,8 @@ def ejecutar_dbscan():
 
     metricas_dbscan = {
         "algoritmo": "DBSCAN",
-        "eps": 3.0,
-        "min_samples": 15,
+        "eps": eps_optimo,
+        "min_samples": min_samples_opt,
         "n_muestras_analizadas": len(db_labels),
         "n_clusters_densos": n_clusters,
         "n_anomalias_detectadas": n_anomalias,

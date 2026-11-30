@@ -104,25 +104,28 @@ python models/deep_learning/comparar_modelos_dl.py
 
 ### 4.2 Modelos de Aprendizaje No Supervisado (Clustering y Anomalías)
 
-Ejecución de las técnicas de agrupamiento geométrico y detección de ataques Zero-Day:
+Ejecución de las técnicas de agrupamiento geométrico, jerárquico y detección de anomalías:
 
 ```bash
-# 1. Agrupamiento particional K-Means (método del codo y silueta):
-python models/unsupervised/clustering_kmeans.py
+# 1. Agrupamiento particional K-Means (método del codo, silueta y análisis de distancias):
+python models/unsupervised/kmeans_model.py
 
-# 2. Detección de anomalías espaciales con DBSCAN:
+# 2. Clustering Jerárquico Aglomerativo (método Ward y dendrograma):
+python models/unsupervised/clustering_jerarquico.py
+
+# 3. Detección de anomalías espaciales con DBSCAN (calibrado con curva k-distance):
 python models/unsupervised/clustering_dbscan.py
 
-# 3. Reducción de dimensionalidad y varianza explicada con PCA (2D):
+# 4. Reducción de dimensionalidad y varianza explicada con PCA (2D):
 python models/unsupervised/analisis_pca.py
 
-# 4. Evaluación comparativa de clustering (Pureza, Silueta, ARI, Homogeneidad):
+# 5. Evaluación comparativa unificada de los 4 métodos (Pureza, Silueta, ARI, Homogeneidad):
 python models/unsupervised/evaluar_clustering.py
 ```
 
-### 4.3 Aprendizaje por Refuerzo (Q-Learning)
+### 4.3 Aprendizaje por Refuerzo sobre Deep Learning (Q-Learning)
 
-Entrenamiento del agente adaptativo y convergencia de recompensas acumuladas:
+Entrenamiento del agente adaptativo conectado al modelo MLP (50 características) y K-Means para mitigación dinámica (Allow / Block / Sandbox):
 
 ```bash
 python models/reinforcement_learning/agente_qlearning.py
