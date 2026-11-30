@@ -213,6 +213,82 @@ if not df_unsup.empty:
 else:
     st.info("Ejecuta evaluar_clustering.py para generar la tabla no supervisada.")
 
+# Gráfico interactivo global comparando los 3 paradigmas frente a frente
+if not df_dl.empty and km_meta and jer_meta and db_meta and eval_rl:
+    with st.container(border=True):
+        st.markdown("**Comparativa Global Interactiva — Todos los Modelos por Paradigma**")
+        st.caption(
+            "Cada barra muestra la métrica propia de su paradigma (Exactitud en Test para Deep Learning, "
+            "Pureza / Phishing en ruido para No Supervisado y Decisiones Seguras en Test para Q-Learning sobre MLP)."
+        )
+        filas_glob = []
+        for _, r in df_dl.iterrows():
+            filas_glob.append({
+                "Modelo": str(r["Modelo"]),
+                "Paradigma": "Deep Learning",
+                "Métrica": "Exactitud (Test)",
+                "Valor": round(float(r["Accuracy"]) * 100, 3),
+                "Etiqueta": f"{float(r['Accuracy']) * 100:.3f}% (Exactitud)",
+            })
+        filas_glob.extend([
+            {
+                "Modelo": "Q-Learning sobre MLP",
+                "Paradigma": "Aprendizaje por Refuerzo",
+                "Métrica": "Decisiones Seguras (Test)",
+                "Valor": round(float(eval_rl.get("decisiones_seguras_porcentaje", 99.98)), 2),
+                "Etiqueta": f"{float(eval_rl.get('decisiones_seguras_porcentaje', 99.98)):.2f}% (Dec. Seguras)",
+            },
+            {
+                "Modelo": "Jerárquico Ward (k=2)",
+                "Paradigma": "No Supervisado",
+                "Métrica": "Pureza Natural",
+                "Valor": round(float(jer_meta.get("pureza_clustering", 0.992)) * 100, 2),
+                "Etiqueta": f"{float(jer_meta.get('pureza_clustering', 0.992)) * 100:.2f}% (Pureza)",
+            },
+            {
+                "Modelo": "K-Means (k=2)",
+                "Paradigma": "No Supervisado",
+                "Métrica": "Pureza Natural",
+                "Valor": round(float(km_meta.get("pureza", 0.9851)) * 100, 2),
+                "Etiqueta": f"{float(km_meta.get('pureza', 0.9851)) * 100:.2f}% (Pureza)",
+            },
+            {
+                "Modelo": f"DBSCAN (eps={db_meta.get('eps', 5.5)})",
+                "Paradigma": "No Supervisado",
+                "Métrica": "Phishing en Ruido (-1)",
+                "Valor": round(float(db_meta.get("precision_deteccion_amenazas_anomalas", 57.5)), 2),
+                "Etiqueta": f"{float(db_meta.get('precision_deteccion_amenazas_anomalas', 57.5)):.2f}% (Phishing en Ruido)",
+            },
+        ])
+        df_glob_chart = pd.DataFrame(filas_glob).sort_values("Valor", ascending=False)
+        orden_modelos = df_glob_chart["Modelo"].tolist()
+
+        g_bars = (
+            alt.Chart(df_glob_chart)
+            .mark_bar(cornerRadiusEnd=5, size=26)
+            .encode(
+                x=alt.X("Valor:Q", scale=alt.Scale(domain=[0, 128]), title="Rendimiento (%)"),
+                y=alt.Y("Modelo:N", sort=orden_modelos, title=None),
+                color=alt.Color(
+                    "Paradigma:N",
+                    scale=alt.Scale(
+                        domain=["Deep Learning", "No Supervisado", "Aprendizaje por Refuerzo"],
+                        range=["#2563EB", "#16A34A", "#DC2626"],
+                    ),
+                    legend=alt.Legend(orient="top", title=None),
+                ),
+                tooltip=["Modelo:N", "Paradigma:N", "Métrica:N", alt.Tooltip("Valor:Q", format=".3f")],
+            )
+        )
+        g_txt = g_bars.mark_text(align="left", dx=6, fontWeight="bold", fontSize=11, color="#111827").encode(
+            text="Etiqueta:N"
+        )
+        st.altair_chart(
+            (g_bars + g_txt).properties(height=280),
+            width="stretch",
+            alt="Comparativa global interactiva de rendimiento entre todos los modelos del proyecto",
+        )
+
 st.divider()
 
 # ------------------------------------------------------------------------------
