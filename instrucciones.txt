@@ -1,123 +1,148 @@
 ================================================================================
-GUIA RAPIDA DE INSTALACION Y EJECUCION DEL PROYECTO
-Materia: Machine Learning y Ciencia de los Datos (2/2026)
+GUIA DE INSTALACION Y EJECUCION DEL PROYECTO
+Materia: Ciencia de Datos y Machine Learning (2/2026)
 Docente: Lic. Patricia Rodriguez Bilbao
 Universidad Mayor de San Simon - Cochabamba, Bolivia
-Area Asignada: Seguridad (Ciberseguridad - Deteccion de Phishing)
+Area Asignada: Seguridad (Deteccion y Clasificacion de Phishing en URLs)
+Grupo: 9
 ================================================================================
+
+NOTA IMPORTANTE ANTES DE EMPEZAR:
+El dataset oficial comprimido (data/phiusiil/raw/PhiUSIIL_Phishing_URL_Dataset.zip)
+esta incluido dentro del repositorio. Los archivos CSV procesados y los modelos
+entrenados (.keras, .pkl, .joblib) se excluyen de Git por su tamano, por lo que
+la primera vez que se clona el proyecto en una computadora nueva deben ejecutarse
+los pasos 3 al 6 en orden antes de abrir la interfaz web de Streamlit (paso 7).
+Todas las carpetas de salida se crean automaticamente.
 
 --------------------------------------------------------------------------------
 1. REQUISITOS PREVIOS
 --------------------------------------------------------------------------------
-- Python 3.11 instalado en el sistema.
-- Git instalado (opcional, para clonar el repositorio).
-- Sistema Operativo: Windows / Linux / macOS.
+- Python 3.11 instalado en el sistema (requerido para TensorFlow 2.x).
+- Git instalado (para clonar el repositorio).
+- Sistema Operativo: Windows, Linux o macOS.
 
 --------------------------------------------------------------------------------
-2. CREACION Y ACTIVACION DEL ENTORNO VIRTUAL
+2. CLONACION, ENTORNO VIRTUAL E INSTALACION DE DEPENDENCIAS
 --------------------------------------------------------------------------------
+Abrir una terminal en la carpeta donde se clonara el proyecto:
 
-Abrir una terminal en la carpeta principal del proyecto (DSML-2-2026):
+  git clone https://github.com/jl1359/DSML-2-2026.git
+  cd DSML-2-2026
 
-Opcion A: Con uv (Recomendado, mas rapido)
-------------------------------------------
-  uv venv --python 3.11
-  .venv\Scripts\activate           (En Windows PowerShell o CMD)
-  source .venv/bin/activate        (En Linux o macOS)
-  uv pip install -r requirements.txt
-
-Opcion B: Con Python estandar (venv)
+Opcion A: Con Python estandar (venv)
 ------------------------------------
   python -m venv .venv
-  .venv\Scripts\activate           (En Windows PowerShell o CMD)
-  source .venv/bin/activate        (En Linux o macOS)
+
+  Activar el entorno virtual:
+  - En Windows (PowerShell):  .\.venv\Scripts\Activate.ps1
+  - En Windows (CMD):         .venv\Scripts\activate.bat
+  - En Linux / macOS:         source .venv/bin/activate
+
+  Instalar dependencias:
+  pip install --upgrade pip
   pip install -r requirements.txt
 
+Opcion B: Con uv (mas rapido)
+-----------------------------
+  uv venv --python 3.11
+  .\.venv\Scripts\Activate.ps1     (Windows PowerShell)
+  source .venv/bin/activate        (Linux / macOS)
+  uv pip install -r requirements.txt
+
 --------------------------------------------------------------------------------
-3. EJECUCION DE MODELOS DE APRENDIZAJE PROFUNDO (DEEP LEARNING)
+3. PREPROCESAMIENTO Y PARTICIONAMIENTO DEL DATASET (ETAPA 1)
 --------------------------------------------------------------------------------
 Con el entorno virtual activado (.venv), ejecutar desde la raiz del proyecto:
 
-1. Perceptron Multicapa (MLP):
-   python models/deep_learning/entrenamiento_mlp.py
-   -> Entrena la red densa (17,217 parametros), valida con EarlyStopping y
-      guarda curvas de perdida/accuracy, matriz de confusion y curva ROC.
+  python src/preprocessing.py
 
-2. Red Neuronal Convolucional 1D (CNN-1D):
-   python models/deep_learning/entrenamiento_cnn.py
-   -> Entrena la red con filtros convolucionales 1D (10,753 parametros) y
-      genera sus metricas y graficos de evaluacion.
-
-3. Red Neuronal Recurrente con Memoria (LSTM):
-   python models/deep_learning/entrenamiento_lstm.py
-   -> Entrena la celda recurrente LSTM y genera sus graficos y metricas.
-
-4. Comparacion Consolidada de Deep Learning:
-   python models/deep_learning/comparar_modelos_dl.py
-   -> Lee las metricas individuales, crea la tabla comparativa oficial en CSV
-      y genera el grafico de barras comparativo (figuras/09_comparativa_modelos_dl.png).
+Que hace este script:
+- Descomprime automaticamente data/phiusiil/raw/PhiUSIIL_Phishing_URL_Dataset.zip.
+- Audita valores nulos (0) y elimina los 425 registros duplicados exactos
+  (de 235,795 a 235,370 URLs limpias con 50 caracteristicas numericas).
+- Divide de forma estratificada en 80% entrenamiento (188,296) y 20% prueba
+  (47,074) y aplica estandarizacion Z-Score ajustada solo en entrenamiento.
+- Guarda train.csv, test.csv, scaler_zscore.pkl y las graficas exploratorias.
 
 --------------------------------------------------------------------------------
-4. EJECUCION DE APRENDIZAJE NO SUPERVISADO (CLUSTERING Y ANOMALIAS)
+4. MODELOS DE APRENDIZAJE PROFUNDO (DEEP LEARNING SUPERVISADO)
 --------------------------------------------------------------------------------
+Ejecutar en orden desde la raiz del proyecto:
 
-1. Agrupamiento Particional con K-Means:
-   python models/unsupervised/kmeans_model.py
-   -> Evalua k=2 a k=8 con metodo del codo, silueta, distancias a centroides y pureza.
+  python models/deep_learning/entrenamiento_mlp.py
+  python models/deep_learning/entrenamiento_cnn.py
+  python models/deep_learning/entrenamiento_lstm.py
+  python models/deep_learning/comparar_modelos_dl.py
 
-2. Clustering Jerarquico Aglomerativo (Metodo Ward):
-   python models/unsupervised/clustering_jerarquico.py
-   -> Construye el dendrograma, experimenta k=2 a k=5 y evalua ARI, Silueta y Pureza.
-
-3. Deteccion de Anomalias y Ataques Zero-Day con DBSCAN:
-   python models/unsupervised/clustering_dbscan.py
-   -> Calibra epsilon con curva k-distance (eps=5.5) y aisla trafico web anomalo (-1).
-
-4. Reduccion de Dimensionalidad con PCA:
-   python models/unsupervised/analisis_pca.py
-   -> Proyecta las 50 variables a 2 dimensiones conservando la varianza.
-
-5. Evaluacion Global Unificada de Clustering:
-   python models/unsupervised/evaluar_clustering.py
-   -> Consolida K-Means, Jerarquico Ward, DBSCAN y PCA en una tabla comparativa CSV.
+Que genera:
+- Modelos guardados (.keras) en models/deep_learning/guardados/.
+- Curvas de aprendizaje, matrices de confusion, curvas ROC-AUC, archivos JSON
+  de metricas y la tabla comparativa en models/deep_learning/resultados/.
 
 --------------------------------------------------------------------------------
-5. EJECUCION DE APRENDIZAJE POR REFUERZO SOBRE DEEP LEARNING (Q-LEARNING)
+5. MODELOS DE APRENDIZAJE NO SUPERVISADO (CLUSTERING, ANOMALIAS Y PCA)
 --------------------------------------------------------------------------------
+Ejecutar en este orden exacto (analisis_pca.py utiliza modelo_kmeans.pkl):
 
-1. Agente Q-Learning sobre MLP + K-Means para Mitigacion Dinamica:
-   python models/reinforcement_learning/agente_qlearning.py
-   -> Entrena el agente conectado a las predicciones del MLP (50 caracteristicas)
-      y distancias K-Means con acciones Permitir (Allow), Bloquear (Block) y Sandbox.
+  python models/unsupervised/kmeans_model.py
+  python models/unsupervised/clustering_jerarquico.py
+  python models/unsupervised/clustering_dbscan.py
+  python models/unsupervised/analisis_pca.py
+  python models/unsupervised/evaluar_clustering.py
+
+Que genera:
+- K-Means (k=2..8, metodo del codo, silueta, distancias a centroides y pureza).
+- Clustering Jerarquico Aglomerativo (metodo Ward y dendrograma).
+- DBSCAN calibrado con curva k-distance (eps=5.5, min_samples=15).
+- Proyeccion PCA 2D y varianza explicada.
+- Tabla y grafica comparativa de clustering en models/unsupervised/resultados/.
 
 --------------------------------------------------------------------------------
-6. EJECUCION DE CUADERNOS INTERACTIVOS (JUPYTER NOTEBOOKS)
+6. APRENDIZAJE POR REFUERZO (Q-LEARNING) Y COMPARATIVA GLOBAL
 --------------------------------------------------------------------------------
+Requiere que ya se hayan ejecutado MLP (paso 4) y K-Means (paso 5):
 
-Para abrir y explorar los cuadernos ejecutados con graficos incrustados:
+  python models/reinforcement_learning/agente_qlearning.py
+  python src/comparativa_global.py
+
+Que genera:
+- Tabla Q entrenada (20 estados x 3 acciones: ALLOW, BLOCK, SANDBOX) evaluada
+  sobre las 47,074 URLs reales del conjunto de prueba.
+- Curva de convergencia, mapa de calor de la politica optima y evaluacion.
+- Tabla y figura comparativa global de los 7 modelos en docs/informe_final/.
+
+--------------------------------------------------------------------------------
+7. INTERFAZ WEB INTERACTIVA (STREAMLIT)
+--------------------------------------------------------------------------------
+Una vez generados los modelos en los pasos anteriores, iniciar la aplicacion:
+
+  streamlit run src/interfaz.py
+
+La aplicacion se abrira automaticamente en el navegador en:
+  http://localhost:8501
+
+La interfaz incluye:
+- Resumen ejecutivo con indicadores clave y comparativa global de los 7 modelos.
+- Pestanas dedicadas a Deep Learning, Aprendizaje No Supervisado y Q-Learning.
+- Pestana de Prueba Interactiva en vivo sobre las 47,074 URLs reales del
+  conjunto de prueba (con filtro por clase, buscador por dominio y seleccion
+  aleatoria), mostrando simultaneamente MLP, CNN-1D, LSTM, K-Means, PCA 2D y
+  la decision recomendada por el agente Q-Learning.
+
+--------------------------------------------------------------------------------
+8. CUADERNOS INTERACTIVOS (JUPYTER NOTEBOOKS - OPCIONAL)
+--------------------------------------------------------------------------------
+Para revisar los cuadernos de experimentacion:
 
   jupyter lab
   (o bien: jupyter notebook)
 
-Navegar a la carpeta notebooks/ y seleccionar el cuaderno de interes:
+Cuadernos disponibles en notebooks/:
 - notebooks/01_preprocesamiento/01_eda_limpieza_phiusiil.ipynb
 - notebooks/02_deep_learning/01_redes_neuronales_deep_learning.ipynb
 - notebooks/03_no_supervisado/01_clustering_anomalias.ipynb
 - notebooks/04_refuerzo/01_aprendizaje_por_refuerzo_qlearning.ipynb
-
---------------------------------------------------------------------------------
-7. EJECUCION DE LA INTERFAZ INTERACTIVA DE USUARIO (STREAMLIT)
---------------------------------------------------------------------------------
-
-Para iniciar la aplicacion web interactiva de clasificacion en tiempo real:
-
-  streamlit run src/interfaz.py
-
-La aplicacion se abrira automaticamente en el navegador web:
-  http://localhost:8501
-
-Permite ingresar una direccion URL sospechosa para clasificarla de inmediato
-con los modelos neuronales y visualizar su ubicacion en el plano de clusters.
 
 ================================================================================
 FIN DE LAS INSTRUCCIONES
