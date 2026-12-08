@@ -101,9 +101,13 @@ def cargar_modelos_inferencia():
 @st.cache_data
 def cargar_test_completo():
     """Carga el conjunto de prueba completo (47,074 URLs) y una submuestra PCA de fondo."""
-    from src.data_loader import load_phiusiil_processed
+    test_path = os.path.join(BASE_DIR, "data", "phiusiil", "processed", "test.csv")
+    if os.path.exists(test_path):
+        df_test = pd.read_csv(test_path)
+    else:
+        from src.data_loader import load_phiusiil_processed
+        _, df_test = load_phiusiil_processed()
 
-    _, df_test = load_phiusiil_processed()
     df_test = df_test.reset_index(drop=True)
     df_bg = df_test.sample(n=450, random_state=42).reset_index(drop=True)
     return df_test, df_bg
@@ -342,8 +346,11 @@ with tab_dl:
     c_comp1, c_comp2 = st.columns(2)
     with c_comp1:
         with st.container(border=True):
+            comp_dl_img = os.path.join(DL_RES_DIR, "09_comparativa_modelos_dl.png")
+            if not os.path.exists(comp_dl_img):
+                comp_dl_img = os.path.join(PRE1_FIGS_DIR, "09_comparativa_modelos_dl.png")
             _mostrar_imagen(
-                os.path.join(PRE1_FIGS_DIR, "09_comparativa_modelos_dl.png"),
+                comp_dl_img,
                 "Comparativa de métricas entre MLP, CNN-1D y LSTM",
                 "Comparativa de barras de modelos Deep Learning",
             )
