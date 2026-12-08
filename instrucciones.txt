@@ -115,7 +115,12 @@ Que genera:
 --------------------------------------------------------------------------------
 7. INTERFAZ WEB INTERACTIVA (STREAMLIT)
 --------------------------------------------------------------------------------
-Una vez generados los modelos en los pasos anteriores, iniciar la aplicacion:
+Opcion rapida en Windows (sin escribir comandos):
+  Hacer doble clic en el archivo INICIAR_APP.bat en la raiz del proyecto.
+  (Crea .venv, instala dependencias si faltan, verifica o genera los modelos
+  y abre automaticamente el navegador en http://localhost:8501).
+
+Opcion manual desde terminal (una vez generados los modelos):
 
   streamlit run src/interfaz.py
 

@@ -140,7 +140,9 @@ python src/comparativa_global.py
 
 ### 4.5 Interfaz Web Interactiva (Streamlit)
 
-Una vez generados los modelos en los pasos 4.1 a 4.4, iniciar la aplicación web:
+**Opción rápida en Windows (doble clic):** hacer doble clic en **`INICIAR_APP.bat`** en la raíz del proyecto (crea `.venv`, instala dependencias si faltan, verifica los modelos y abre la interfaz automáticamente en el navegador).
+
+**Opción manual desde terminal:**
 
 ```bash
 streamlit run src/interfaz.py

@@ -63,9 +63,11 @@ def generar_comparativa():
     plt.legend(loc="lower right")
 
     comp_plot_path = os.path.join(DOCS_FIGS_DIR, "09_comparativa_modelos_dl.png")
+    comp_res_path = os.path.join(RESULTS_DIR, "09_comparativa_modelos_dl.png")
     plt.savefig(comp_plot_path, dpi=300)
+    plt.savefig(comp_res_path, dpi=300)
     plt.close()
-    print(f"[OK] Grafico comparativo guardado: {comp_plot_path}")
+    print(f"[OK] Grafico comparativo guardado: {comp_plot_path} y {comp_res_path}")
 
     print("\n" + "="*80)
     print("TABLA COMPARATIVA DE MODELOS DE APRENDIZAJE PROFUNDO (TEST SET):")
