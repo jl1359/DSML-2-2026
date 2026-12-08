@@ -148,11 +148,11 @@ REM ----------------------------------------------------------------------------
 REM PASO 4: Iniciar la interfaz web interactiva en Streamlit
 REM ----------------------------------------------------------------------------
 echo [4/4] Iniciando interfaz web interactiva...
-echo       Se abrira automaticamente en su navegador en: http://localhost:8501
+echo       Se abrira automaticamente en su navegador ^(puerto 8501 o siguiente libre^).
 echo       ^(Mantenga esta ventana abierta mientras usa la aplicacion.^)
 echo.
 
-"%VENV_ST%" run src\interfaz.py --server.port 8501
+"%VENV_ST%" run src\interfaz.py
 
 echo.
 echo La aplicacion se ha cerrado.
