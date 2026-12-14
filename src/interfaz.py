@@ -577,7 +577,7 @@ def seccion_prueba_interactiva():
                 df_filt = df_test_all
 
             if busqueda.strip() and "URL" in df_filt.columns:
-                mask_q = df_filt["URL"].astype(str).str.contains(busqueda.strip(), case=False, na=False)
+                mask_q = df_filt["URL"].astype(str).str.contains(busqueda.strip(), case=False, na=False, regex=False)
                 if mask_q.any():
                     df_filt = df_filt[mask_q]
                 else:
@@ -587,13 +587,20 @@ def seccion_prueba_interactiva():
             max_idx = max(0, len(df_filt) - 1)
 
             with c_f3:
-                idx_sel = st.slider(
-                    f"Índice de URL (disponibles: {len(df_filt):,})",
-                    0,
-                    max_idx,
-                    0,
-                    disabled=(max_idx == 0),
-                )
+                if max_idx == 0:
+                    idx_sel = 0
+                    st.text_input(
+                        "Índice de URL (disponibles: 1)",
+                        value="0 (coincidencia exacta)",
+                        disabled=True,
+                    )
+                else:
+                    idx_sel = st.slider(
+                        f"Índice de URL (disponibles: {len(df_filt):,})",
+                        0,
+                        max_idx,
+                        0,
+                    )
 
             muestra = df_filt.iloc[idx_sel]
             etiqueta_real = int(muestra["label"])
